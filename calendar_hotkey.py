@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Hotkey-triggered Google Calendar event creator.
+Hotkey-triggered Google Calendar assistant.
 
-Listens for a global hotkey and prompts for event details,
-then invokes Claude Code to create the calendar event via MCP.
+Listens for a global hotkey and prompts for calendar requests,
+then invokes Claude Code to create or search calendar events via MCP.
 """
 
 import subprocess
@@ -22,20 +22,23 @@ HOTKEY_CHAR = 'c'
 current_keys = set()
 
 
-def create_calendar_event(event_description: str) -> None:
-    """Invoke Claude Code to create a calendar event."""
-    prompt = f"""Create a Google Calendar event with the following details:
+def handle_calendar_request(user_input: str) -> None:
+    """Invoke Claude Code to handle calendar requests (create or search)."""
+    prompt = f"""You are a calendar assistant. Handle this request:
 
-{event_description}
+{user_input}
 
-Use the MCP Google Calendar tools to:
-1. First get the current time to understand today's date
-2. Then create the event on my primary calendar
+Use the MCP Google Calendar tools. First get the current time to understand today's date.
 
-Be concise in your response - just confirm the event was created with its details."""
+Then, based on the request:
+- If the user wants to CREATE an event: create it on my primary calendar
+- If the user wants to CHECK/SEARCH for an existing event: use list-events or search-events to find matching appointments
 
-    print(f"\n🗓️  Creating calendar event...")
-    print(f"   Description: {event_description}")
+For checking appointments, search within a reasonable time window around the mentioned date/time.
+Be concise - just confirm what you found or created."""
+
+    print(f"\n🗓️  Processing calendar request...")
+    print(f"   Request: {user_input}")
     print("-" * 50)
 
     try:
@@ -47,7 +50,7 @@ Be concise in your response - just confirm the event was created with its detail
         )
         print("-" * 50)
         if result.returncode == 0:
-            print("✅ Event creation completed!")
+            print("✅ Request completed!")
         else:
             print(f"⚠️  Claude exited with code {result.returncode}")
     except FileNotFoundError:
@@ -57,9 +60,9 @@ Be concise in your response - just confirm the event was created with its detail
 
 
 def show_input_dialog() -> None:
-    """Show a popup dialog to get event details from user."""
+    """Show a popup dialog to get calendar request from user."""
     root = tk.Tk()
-    root.title("📅 Quick Calendar Event")
+    root.title("📅 Calendar Assistant")
 
     # Make window appear on top
     root.attributes('-topmost', True)
@@ -87,7 +90,7 @@ def show_input_dialog() -> None:
     # Label
     label = tk.Label(
         frame,
-        text="Enter event details (natural language):",
+        text="Create or check calendar events:",
         bg='#2b2b2b',
         fg='white',
         font=('Helvetica', 12)
@@ -112,7 +115,7 @@ def show_input_dialog() -> None:
     # Hint label
     hint = tk.Label(
         frame,
-        text="Example: Meeting with John tomorrow at 2pm for 1 hour",
+        text="Examples: 'Meeting with John tomorrow at 2pm' or 'Do I have an appointment at 3pm today?'",
         bg='#2b2b2b',
         fg='#888888',
         font=('Helvetica', 9)
@@ -124,7 +127,7 @@ def show_input_dialog() -> None:
         root.destroy()
         if text:
             # Run in separate thread to not block
-            thread = threading.Thread(target=create_calendar_event, args=(text,))
+            thread = threading.Thread(target=handle_calendar_request, args=(text,))
             thread.start()
 
     def cancel(event=None):
@@ -149,7 +152,7 @@ def show_input_dialog() -> None:
 
     submit_btn = tk.Button(
         btn_frame,
-        text="Create Event (Ctrl+Enter)",
+        text="Submit (Ctrl+Enter)",
         command=submit,
         bg='#0066cc',
         fg='white',
@@ -193,10 +196,10 @@ def on_release(key):
 def main():
     """Main entry point."""
     print("=" * 50)
-    print("📅 Calendar Hotkey App")
+    print("📅 Calendar Assistant")
     print("=" * 50)
     print(f"Hotkey: Ctrl+Shift+C")
-    print("Press the hotkey to create a calendar event")
+    print("Create events or check existing appointments")
     print("Press Ctrl+C to exit")
     print("=" * 50)
 
